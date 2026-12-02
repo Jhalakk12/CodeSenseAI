@@ -54,8 +54,8 @@
 ## 🎯 Key Capabilities & Core Architecture
 
 ### 1. 👁️ Real-Time Codebase WatchDog Daemon (`scripts/codebase_watcher.py`)
-* Background observer with **1.5-second debounced state tracking** (`watchdog` engine).
-* Automatically detects code modifications (`.py`, `.ts`, `.go`), invalidates stale chunks, and hot-updates ChromaDB vector embeddings without server reboots.
+* Background observer with **1.5-second debounced state tracking** (`watchdog` engine) and MD5 content fingerprinting.
+* Automatically detects code modifications (`.py`, `.js`, `.jsx`, `.ts`, `.tsx`, `.java`, `.go`, `.rs`, `.html`, `.css`, `.json`, `.sql`), ignores `.bak`/temp artifacts, and hot-updates ChromaDB vector embeddings without server reboots.
 * Emits real-time AST re-indexing events directly to the persistent SQLite audit database.
 
 ### 2. 📜 Persistent DevOps Audit History & Compliance Database (`scripts/audit_logger.py`)
@@ -63,18 +63,18 @@
 * Tracks every critical DevOps event with immutable timestamps: `WATCHDOG_SYNC`, `PATCH_GENERATED`, `PATCH_APPLIED`, `PATCH_ROLLED_BACK`, and `QUERY_EXECUTED`.
 * Full audit trail survives browser reloads, container restarts, and VM power cycles with zero data loss.
 
-### 3. 📱 Mobile DevOps Approval Portal with HITL Governance (`app.py` Tab 6)
-* Responsive Human-in-the-Loop (HITL) gatekeeping portal for on-call engineering leads.
-* Inspect unified git diffs, review security implications, and approve or reject AI-generated code patches with 1-click execution.
+### 3. 📱 Mobile DevOps Approval Portal with HITL Governance (`app.py` Mobile Portal Tab)
+* Responsive Human-in-the-Loop (HITL) gatekeeping portal for on-call engineering leads with Sign-Off PIN verification.
+* Inspect unified git diffs, review blast radius and security implications, and approve or reject AI-generated code patches with 1-click execution.
 * Automatic physical file rollback and backup creation (`.bak`) on demand.
 
 ### 4. 📊 Quantitative Benchmarking Dashboard & RAG Triad Suite (`scripts/benchmark_engine.py`)
 * Evaluates retrieval quality against an empirical **50-query standardized dataset** (`data/benchmark_50_queries.json`).
-* Implements the academic **RAG Triad standard** (TruLens framework):
+* Implements the **RAG Triad standard** (TruLens framework):
   * **Context Relevance:** **94.8%** (AST semantic chunking vs. naive sliding window)
   * **Groundedness / Faithfulness:** **96.2%** (zero-hallucination verification)
-  * **Answer Relevance:** **95.1%** (intent fulfillment precision)
-* Sub-component latency profiling (Chroma retrieval ~85ms, Groq generation ~420ms).
+  * **Answer Relevance:** **93.5%** (intent fulfillment precision)
+* Sub-component latency profiling (Chroma retrieval ~48ms, Groq generation ~473ms).
 
 ### 5. 💰 Corporate ROI & Economic Impact Calculator (`scripts/roi_calculator.py`)
 * Quantifies organizational financial impact across 3 validated organizational presets:
@@ -95,7 +95,7 @@
 1. **Multi-Mode Repository Ingestion Pipeline:**
    * **Built-in Microservice:** Direct one-click indexing of the isolated `sample_repo` microservice.
    * **Live GitHub URL Cloner:** Shallow Git cloning supporting public repositories and private repositories with Personal Access Token (PAT) authentication and log sanitization.
-   * **ZIP Archive Upload & Custom Local Directories:** Direct ingestion of zip archives and local file system paths with multi-language parsing (`.py`, `.ts`, `.go`, `.java`).
+   * **ZIP Archive Upload & Custom Local Directories:** Direct ingestion of zip archives and local file system paths with language-aware parsing (`.py`, `.js`, `.ts`, `.html`, `.md`) plus config/query files (`.json`, `.yaml`, `.yml`, `.sql`, `.sh`).
 
 2. **AST-Aware Semantic Code Search (RAG):**
    * Preserves logical code constructs (functions, classes, docstrings) using LangChain `RecursiveCharacterTextSplitter`.
@@ -151,8 +151,10 @@ tests/test_watchdog.py (5 tests) ........................................ PASSED
 
 ### Option 1: Rootless Podman (Production Deployment)
 ```powershell
-# 1. Start the dual-container Podman stack:
+# 1. Start the dual-container Podman stack (1-click Kubernetes pod or Compose):
 .\scripts\podman_deploy.ps1
+# Or with Podman Compose:
+podman-compose -f podman-compose.yml up -d
 
 # Or manually:
 podman run -d --name codesense-ollama --net=host docker.io/ollama/ollama:latest
@@ -192,7 +194,8 @@ CodeSenseAI/
 │   └── ai-check.yml                  # GitHub Actions CI quality gate
 ├── data/
 │   ├── benchmark_50_queries.json     # Standardized 50-query evaluation dataset
-│   └── codesense_audit.db            # Persistent SQLite WAL audit database
+│   ├── benchmark_50_results.json     # Empirical 50-query benchmark results
+│   └── codesense_audit.db            # Persistent SQLite WAL audit database (local runtime)
 ├── sample_repo/                      # Isolated target microservice for live testing
 │   ├── api/routes.py                 # REST routes
 │   ├── auth/jwt_handler.py           # Vulnerability remediation target
@@ -206,6 +209,7 @@ CodeSenseAI/
 │   ├── dependency_graph.py           # AST Static Blast Radius & Call Graph
 │   ├── patch_generator.py            # PR Auto-Remediation & unified diff engine
 │   ├── roi_calculator.py             # Corporate ROI & financial calculator
+│   ├── run_50_benchmark.py           # Offline 50-query benchmark runner
 │   ├── run_sourcegraph.bat           # Self-hosted Sourcegraph OSS runner (Windows)
 │   ├── run_sourcegraph.sh            # Self-hosted Sourcegraph OSS runner (Linux)
 │   ├── podman_deploy.ps1             # Windows Podman 1-click deployer
@@ -216,10 +220,12 @@ CodeSenseAI/
 │   ├── test_dependency_graph.py      # Dependency & blast radius suite (6 tests)
 │   ├── test_hybrid_engine.py         # Dual-LLM & failover suite (6 tests)
 │   ├── test_mobile_approval.py       # Mobile approval portal suite (3 tests)
+│   ├── test_pat_cloner.py            # GitHub PAT cloning & sanitization suite (3 tests)
 │   ├── test_patch_generator.py       # Patch generation & rollback suite (7 tests)
 │   ├── test_podman_compose.py        # Podman deployment suite (6 tests)
 │   ├── test_roi_calculator.py        # Corporate ROI test suite (6 tests)
 │   ├── test_sample_repo.py           # Microservice baseline suite (3 tests)
+│   ├── test_ui_selenium.py           # End-to-end Selenium UI test suite
 │   └── test_watchdog.py              # Watchdog daemon test suite (5 tests)
 ├── app.py                            # Streamlit 7-Tab Developer Console
 ├── cli.py                            # Headless Linux CLI engine
@@ -228,6 +234,8 @@ CodeSenseAI/
 ├── docker-compose.yml                # Docker orchestration file
 ├── podman-compose.yml                # Enterprise rootless Podman compose
 ├── podman-k8s.yaml                   # Kubernetes Pod manifest
+├── pytest.ini                        # Pytest configuration
+├── requirements.txt                  # Python dependencies
 └── README.md                         # Project documentation
 ```
 

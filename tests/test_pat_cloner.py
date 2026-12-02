@@ -1,4 +1,4 @@
-﻿import pytest
+import pytest
 import os
 
 def format_auth_clone_url(git_url: str, token: str) -> str:
@@ -24,10 +24,10 @@ def test_public_repo_url_unchanged():
     assert format_auth_clone_url(url, "") == url
 
 def test_private_repo_authenticated_url_formatting():
-    url = "https://github.com/KiranKhatter/my-private-project"
+    url = "https://github.com/example-org/my-private-project"
     token = "ghp_MockSecretToken123456789"
     auth_url = format_auth_clone_url(url, token)
-    assert auth_url == "https://x-access-token:ghp_MockSecretToken123456789@github.com/KiranKhatter/my-private-project.git"
+    assert auth_url == "https://x-access-token:ghp_MockSecretToken123456789@github.com/example-org/my-private-project.git"
     assert token in auth_url
 
 def test_token_sanitization_in_logs():
